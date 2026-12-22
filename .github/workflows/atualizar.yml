@@ -1,0 +1,71 @@
+name: Atualizar dados do DATASUS
+
+on:
+  schedule:
+    # Toda segunda-feira, 06h17 de Brasília. Só baixa o que for novo ou tiver
+    # sido republicado no FTP.
+    - cron: "17 9 * * 1"
+  push:
+    branches: [main, rotina-mensal]
+    paths:
+      - "*.R"
+      - "referencias/**"
+      - ".github/workflows/atualizar.yml"
+  workflow_dispatch:
+    inputs:
+      argumentos:
+        description: "Argumentos extras (ex.: --reprocessar-tudo)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-dados-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      ARGUMENTOS: ${{ github.event.inputs.argumentos }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::data.table
+            any::curl
+            any::foreign
+            any::remotes
+
+      - name: Instalar leitor de .dbc
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          Rscript instalar_pacotes.R
+          pip install pyreaddbc
+
+      - name: Internações por condições sensíveis (SIH)
+        run: Rscript sih_icsap.R $ARGUMENTOS
+
+      - name: Publicar no repositório
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados
+          if git diff --cached --quiet; then
+            echo "Sem mudanças."
+          else
+            git commit -m "Atualiza dados do DATASUS ($(date +%Y-%m-%d))"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push
+          fi

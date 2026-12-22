@@ -1,0 +1,20 @@
+﻿GRUPO;NOME;PADRAO_CID10
+1;Preveníveis por imunização e condições evitáveis;^(A3[3-7]|A95|B16|B0[56]|B26|G000|A1[5-9]|I0[0-2]|A5[1-3]|B5[0-4]|B77)
+2;Gastroenterites infecciosas e complicações;^(A0[0-9]|E86)
+3;Anemia;^D50
+4;Deficiências nutricionais;^(E4[0-6]|E5[0-9]|E6[0-4])
+5;Infecções de ouvido, nariz e garganta;^(H66|J0[0-3]|J06|J31)
+6;Pneumonias bacterianas;^(J13|J14|J153|J154|J158|J159|J181)
+7;Asma;^J4[56]
+8;Doenças pulmonares;^(J20|J21|J4[0-4]|J47)
+9;Hipertensão;^I1[01]
+10;Angina;^I20
+11;Insuficiência cardíaca;^(I50|J81)
+12;Doenças cerebrovasculares;^(I6[3-7]|I69|G4[56])
+13;Diabetes mellitus;^E1[0-4]
+14;Epilepsias;^G4[01]
+15;Infecção no rim e trato urinário;^(N1[0-2]|N30|N34|N390)
+16;Infecção da pele e tecido subcutâneo;^(A46|L0[1-4]|L08)
+17;Doença inflamatória de órgãos pélvicos femininos;^(N7[0-3]|N7[56])
+18;Úlcera gastrointestinal;^(K2[5-8]|K92[0-2])
+19;Doenças relacionadas ao pré-natal e parto;^(O23|A50|P350)
