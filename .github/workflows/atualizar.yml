@@ -17,6 +17,10 @@ on:
         description: "Argumentos extras (ex.: --reprocessar-tudo)"
         required: false
         default: ""
+      fonte:
+        description: "Fonte dos arquivos: vazio = FTP, com espelho de reserva; ou ftp; ou espelho"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -31,8 +35,11 @@ jobs:
     timeout-minutes: 340
     env:
       ARGUMENTOS: ${{ github.event.inputs.argumentos }}
+      GERES_FONTE: ${{ github.event.inputs.fonte || 'espelho' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # sempre a versão mais recente, mesmo se a execução ficou na fila
 
       - uses: r-lib/actions/setup-r@v2
         with:
@@ -74,6 +81,6 @@ jobs:
             echo "Sem mudanças."
           else
             git commit -m "Atualiza dados do DATASUS ($(date +%Y-%m-%d))"
-            git pull --rebase origin "$GITHUB_REF_NAME"
+            git pull --rebase -X theirs origin "$GITHUB_REF_NAME"
             git push
           fi

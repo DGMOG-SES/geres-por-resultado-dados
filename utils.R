@@ -88,7 +88,7 @@ ler_arquivo <- function(caminho) {
 
 UF_PE <- "26"
 
-# Fonte: FTP oficial do DATASUS. Ele costuma travar por horas; quando não responde,
+# Fonte: FTP oficial do DATASUS, que é lento e às vezes não responde. Nesse caso
 # usa o espelho público do FTP (cópia diária dos mesmos arquivos, projeto de
 # R. Saldanha/Fiocruz: https://rfsaldanha.github.io/data-projects/s3-datasus-ftp-mirror.html).
 # GERES_FONTE=espelho ou GERES_FONTE=ftp força uma das duas.
