@@ -16,7 +16,8 @@ O repositório publica só contagens por município e mês, nunca registros indi
 
 Formato: separador `;`, UTF-8 com BOM, uma linha por competência, município e
 indicador. `COMPETENCIA` é AAAAMM e `CO_MUNICIPIO` tem 6 dígitos. `VALOR` 0 quer dizer
-que não houve registro no mês. `SITUACAO` informa se o ano é FINAL ou PRELIMINAR.
+que não houve registro no mês. `SITUACAO` informa se o ano é FINAL ou PRELIMINAR e
+`OBSERVACAO` avisa quando o mês está incompleto (só em `sinasc_sim.csv` e `sinan.csv`).
 `dados/partes` e `dados/controle` são de uso interno da rotina.
 
 O indicador se calcula somando numeradores e denominadores do período e dos
@@ -31,8 +32,10 @@ municípios escolhidos, e só depois dividindo. Não se deve tirar média de per
 - **27:** por mês de notificação e residência, sem os casos descartados.
 - **30 e 31:** casos novos por mês de diagnóstico e residência.
 - **32:** por mês e município de notificação.
-- Os últimos meses do SIM, SINASC e SINAN só entram quando o total do estado chega a
-  metade da média dos 12 meses anteriores. Dados preliminares ainda podem mudar.
+- Os últimos meses do SIM, SINASC e SINAN chegam incompletos ao DATASUS. Quando o total
+  do estado é menor que metade da média dos 12 meses anteriores, a coluna `OBSERVACAO`
+  traz um aviso. O aviso sai sozinho quando o mês se completa. Dados preliminares sem
+  aviso também podem mudar.
 
 ## Atualização
 

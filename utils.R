@@ -228,14 +228,22 @@ completar <- function(dt, competencias, indicadores) {
   out[]
 }
 
-# Tira os últimos meses ainda incompletos: enquanto o total do estado no indicador
-# de referência for menor que metade da média dos 12 meses anteriores, o mês sai.
-# Sem isso, o painel mostraria uma queda que é só atraso de notificação.
-cortar_incompletos <- function(out, referencia) {
+# Marca os últimos meses ainda incompletos na coluna OBSERVACAO: aqueles em que o
+# total do estado no indicador de referência é menor que metade da média dos 12
+# meses anteriores. É atraso de notificação, não queda real.
+marcar_incompletos <- function(out, referencia) {
   tot <- out[INDICADOR == referencia, .(V = sum(VALOR)), keyby = COMPETENCIA]
   n <- nrow(tot)
   while (n > 12L && tot$V[n] < 0.5 * mean(tot$V[(n - 12L):(n - 1L)])) n <- n - 1L
-  if (n < nrow(tot)) log_msg("Meses incompletos não publicados (%s): %s", referencia,
-                             paste(tot$COMPETENCIA[(n + 1L):nrow(tot)], collapse = ", "))
-  out[COMPETENCIA <= tot$COMPETENCIA[n]]
+  out[, OBSERVACAO := ""]
+  if (n < nrow(tot)) {
+    media <- mean(tot$V[(n - 11L):n])
+    inc <- tot[(n + 1L):nrow(tot)]
+    inc[, OBS := sprintf(paste("Mês incompleto: o total do estado está em %.0f%% da média dos 12 meses anteriores,",
+                               "porque parte dos registros ainda não chegou ao DATASUS.",
+                               "O valor deve aumentar. Não comparar com outros meses."), 100 * V / media)]
+    out[inc, OBSERVACAO := i.OBS, on = "COMPETENCIA"]
+    log_msg("Meses incompletos (%s): %s", referencia, paste(inc$COMPETENCIA, collapse = ", "))
+  }
+  out[]
 }

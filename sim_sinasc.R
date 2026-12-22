@@ -8,7 +8,7 @@
 #   IND24_NUM e IND34_DEN  óbitos não fetais de menores de 1 ano
 #   IND25_DEN              óbitos maternos
 #
-# Meses finais ainda incompletos não são publicados (ver cortar_incompletos).
+# Meses finais ainda incompletos levam aviso em OBSERVACAO (ver marcar_incompletos).
 # Saída: dados/sinasc_sim.csv. Uso: Rscript sim_sinasc.R [--reprocessar-tudo]
 # ------------------------------------------------------------------------------
 
@@ -95,7 +95,7 @@ main <- function() {
       da_fonte[[length(da_fonte) + 1L]] <- completar(p, meses, inds)[, SITUACAO := a$situacao]
     }
     if (length(da_fonte)) {
-      partes[[f]] <- cortar_incompletos(rbindlist(da_fonte), if (f == "SIM") "IND24_NUM" else "IND14_DEN")
+      partes[[f]] <- marcar_incompletos(rbindlist(da_fonte), if (f == "SIM") "IND24_NUM" else "IND14_DEN")
     }
   }
   out <- rbindlist(partes)

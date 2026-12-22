@@ -14,7 +14,7 @@
 #
 # Usa o arquivo final do ano; enquanto não existe, o preliminar. Os arquivos são
 # nacionais; só os registros de PE entram na contagem.
-# Meses finais ainda incompletos não são publicados (ver cortar_incompletos).
+# Meses finais ainda incompletos levam aviso em OBSERVACAO (ver marcar_incompletos).
 # Saída: dados/sinan.csv. Uso: Rscript sinan.R [--reprocessar-tudo]
 # ------------------------------------------------------------------------------
 
@@ -111,7 +111,7 @@ main <- function() {
     meses <- CJ(a = SINAN$ano_inicio:ultimo, m = 1:12)[, sprintf("%d%02d", a, m)]
     meses <- meses[meses <= max(dt$COMPETENCIA)]
     out <- completar(dt, meses, AGRAVOS[[ag]]$indicadores)
-    out <- cortar_incompletos(out, tail(AGRAVOS[[ag]]$indicadores, 1))
+    out <- marcar_incompletos(out, tail(AGRAVOS[[ag]]$indicadores, 1))
     finais <- arqs[situacao == "FINAL", ano]
     out[, SITUACAO := fifelse(as.integer(substr(COMPETENCIA, 1, 4)) %in% finais, "FINAL", "PRELIMINAR")]
     partes[[ag]] <- out
