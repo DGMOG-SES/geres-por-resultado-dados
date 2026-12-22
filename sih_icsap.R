@@ -17,7 +17,7 @@
 source("utils.R")
 
 SIH <- list(
-  ftp      = "ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/",
+  dir      = "SIHSUS/200801_/Dados/",
   ufs      = c("PE", "AL", "BA", "CE", "PB", "PI"),
   inicio   = "202501",
   minutos  = 200,   # depois disso para; o que faltar fica para a próxima execução
@@ -50,7 +50,7 @@ contar_icsap <- function(rd, arquivo) {
 main <- function() {
   inicio <- Sys.time()
   dir.create(SIH$partes, recursive = TRUE, showWarnings = FALSE)
-  ftp <- listar_ftp(SIH$ftp)
+  ftp <- listar_dir(SIH$dir)
   padrao <- sprintf("^RD(%s)(\\d{2})(\\d{2})\\.dbc$", paste(SIH$ufs, collapse = "|"))
   ftp <- ftp[grepl(padrao, nome, ignore.case = TRUE)]
   ftp[, `:=`(uf = toupper(sub(padrao, "\\1", nome, ignore.case = TRUE)),
@@ -70,7 +70,7 @@ main <- function() {
     }
     p <- pend[i]
     ok <- tryCatch({
-      parte <- contar_icsap(baixar_ler(SIH$ftp, p$nome), p$nome)
+      parte <- contar_icsap(baixar_ler(SIH$dir, p$nome), p$nome)
       gravar_csv(parte, file.path(SIH$partes, paste0(toupper(sub("\\.dbc$", "", p$nome, ignore.case = TRUE)), ".csv")))
       ctrl <- marcar_processado(ctrl, SIH$controle, p$nome, p$assinatura)
       TRUE

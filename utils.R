@@ -88,24 +88,87 @@ ler_arquivo <- function(caminho) {
 
 UF_PE <- "26"
 
-# Lista de um diretório do FTP: nome, tamanho, data e assinatura (muda quando o
-# DATASUS republica o arquivo).
-listar_ftp <- function(url) {
-  res <- com_tentativas(function() curl_fetch_memory(url, handle = novo_handle()), paste("listar", url))
-  lst <- interpretar_listagem(strsplit(rawToChar(res$content), "\r?\n")[[1]])
-  if (!nrow(lst)) stop("Listagem vazia em ", url)
-  lst[, assinatura := paste(nome, tamanho, data, sep = "|")]
+# Fonte: FTP oficial do DATASUS. Ele costuma travar por horas; quando não responde,
+# usa o espelho público do FTP (cópia diária dos mesmos arquivos, projeto de
+# R. Saldanha/Fiocruz: https://rfsaldanha.github.io/data-projects/s3-datasus-ftp-mirror.html).
+# GERES_FONTE=espelho ou GERES_FONTE=ftp força uma das duas.
+FTP_BASE     <- "ftp://ftp.datasus.gov.br/dissemin/publicos/"
+ESPELHO_BASE <- "https://datasus-ftp-mirror.nyc3.digitaloceanspaces.com/"
+FONTE <- new.env()
+
+fonte_atual <- function() {
+  if (is.null(FONTE$nome)) {
+    FONTE$nome <- Sys.getenv("GERES_FONTE")
+    if (!nzchar(FONTE$nome)) {
+      h <- new_handle(connecttimeout = 30, timeout = 90, ftp_use_epsv = FALSE)
+      ok <- tryCatch(length(curl_fetch_memory(paste0(FTP_BASE, "SIM/"), handle = h)$content) > 0,
+                     error = function(e) { log_msg("FTP não respondeu: %s", conditionMessage(e)); FALSE })
+      FONTE$nome <- if (ok) "ftp" else "espelho"
+    }
+    log_msg("Fonte dos arquivos: %s", if (FONTE$nome == "ftp") "FTP do DATASUS" else "espelho do FTP")
+  }
+  FONTE$nome
+}
+
+listar_espelho <- function(dir) {
+  achar <- function(tag, x) regmatches(x, gregexpr(sprintf("(?<=<%s>)[^<]*", tag), x, perl = TRUE))[[1]]
+  out <- list(); token <- NULL
+  repeat {
+    url <- paste0(ESPELHO_BASE, "?list-type=2&max-keys=1000&prefix=", curl_escape(dir),
+                  if (!is.null(token)) paste0("&continuation-token=", curl_escape(token)))
+    x <- com_tentativas(function() {
+      r <- curl_fetch_memory(url, handle = new_handle(timeout = 120))
+      if (r$status_code != 200) stop("HTTP ", r$status_code)
+      rawToChar(r$content)
+    }, paste("listar espelho", dir))
+    out[[length(out) + 1L]] <- data.table(nome = achar("Key", x), tamanho = as.numeric(achar("Size", x)))
+    token <- achar("NextContinuationToken", x)
+    if (!length(token)) break
+  }
+  l <- rbindlist(out)
+  l[, nome := substring(nome, nchar(dir) + 1L)]
+  l[nzchar(nome) & !grepl("/", nome)]
+}
+
+# Lista um diretório (ex.: "SIM/CID10/DORES/"). A assinatura (nome e tamanho) muda
+# quando o arquivo é republicado e é igual nas duas fontes.
+listar_dir <- function(dir) {
+  if (fonte_atual() == "ftp") {
+    res <- com_tentativas(function() curl_fetch_memory(paste0(FTP_BASE, dir), handle = novo_handle()),
+                          paste("listar", dir))
+    lst <- interpretar_listagem(strsplit(rawToChar(res$content), "\r?\n")[[1]])
+  } else {
+    lst <- listar_espelho(dir)
+  }
+  if (!nrow(lst)) stop("Listagem vazia em ", dir)
+  lst <- lst[, .(nome, dir = dir, assinatura = sprintf("%s|%.0f", nome, tamanho))]
   lst[]
 }
 
-baixar_ler <- function(url, nome) {
+baixar_ler <- function(dir, nome) {
+  base <- if (fonte_atual() == "ftp") FTP_BASE else ESPELHO_BASE
   destino <- file.path(tempdir(), nome)
   on.exit(unlink(destino))
-  com_tentativas(function() curl_download(paste0(url, nome), destino, handle = novo_handle(), quiet = TRUE),
+  com_tentativas(function() curl_download(paste0(base, dir, nome), destino, handle = novo_handle(), quiet = TRUE),
                  paste("baixar", nome))
   dt <- ler_arquivo(destino)
   setnames(dt, toupper(names(dt)))
   dt
+}
+
+# Um arquivo por ano: o final, se existir; senão, o preliminar.
+# 'padrao' captura o ano com 2 ou 4 dígitos.
+escolher_por_ano <- function(padrao, final, prelim, ano_inicio) {
+  um <- function(dir, sit) {
+    l <- listar_dir(dir)[grepl(padrao, nome, ignore.case = TRUE)]
+    l[, `:=`(ano = as.integer(sub(padrao, "\\1", nome, ignore.case = TRUE)), situacao = rep(sit, .N))]
+    l[ano < 100L, ano := ano + 2000L]
+  }
+  l <- rbind(um(final, "FINAL"), um(prelim, "PRELIMINAR"))[ano >= ano_inicio & ano < 2080L]
+  setorder(l, ano, situacao)   # FINAL vem antes de PRELIMINAR
+  l <- l[!duplicated(ano)]
+  l[, assinatura := paste(situacao, assinatura, sep = "|")]
+  l[]
 }
 
 # Seleciona colunas como texto sem espaços; para se faltar alguma.

@@ -56,6 +56,14 @@ jobs:
       - name: Internações por condições sensíveis (SIH)
         run: Rscript sih_icsap.R $ARGUMENTOS
 
+      - name: Nascimentos e óbitos (SINASC e SIM)
+        if: always()
+        run: Rscript sim_sinasc.R $ARGUMENTOS
+
+      - name: Agravos de notificação (SINAN)
+        if: always()
+        run: Rscript sinan.R $ARGUMENTOS
+
       - name: Publicar no repositório
         if: always()
         run: |
