@@ -16,8 +16,9 @@ O repositório publica só contagens por município e mês, nunca registros indi
 
 Formato: separador `;`, UTF-8 com BOM, uma linha por competência, município e
 indicador. `COMPETENCIA` é AAAAMM e `CO_MUNICIPIO` tem 6 dígitos. `VALOR` 0 quer dizer
-que não houve registro no mês. `SITUACAO` informa se o ano é FINAL ou PRELIMINAR e
-`OBSERVACAO` avisa quando o mês está incompleto (só em `sinasc_sim.csv` e `sinan.csv`).
+que não houve registro no mês. Em `sinasc_sim.csv` e `sinan.csv`, `SITUACAO` informa se o ano é FINAL ou PRELIMINAR e
+`OBSERVACAO` avisa quando o mês está incompleto. Em `sih_icsap.csv`, `OBSERVACAO` informa
+quantas internações foram em estados vizinhos.
 `dados/partes` e `dados/controle` são de uso interno da rotina.
 
 O indicador se calcula somando numeradores e denominadores do período e dos

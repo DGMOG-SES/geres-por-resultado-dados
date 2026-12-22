@@ -9,7 +9,8 @@
 #
 # COMPETENCIA = mês de processamento da AIH (ANO_CMPT/MES_CMPT).
 # Inclui residentes de PE internados nos estados vizinhos. Um mês só é publicado
-# quando os arquivos de todas essas UFs já foram processados.
+# quando os arquivos de todas essas UFs já foram processados. A coluna OBSERVACAO
+# lembra essa regra e informa quantas internações foram fora de PE.
 #
 # Saída: dados/sih_icsap.csv. Uso: Rscript sih_icsap.R [--reprocessar-tudo]
 # ------------------------------------------------------------------------------
@@ -81,9 +82,16 @@ main <- function() {
   prontos <- ftp[nome %chin% ctrl$nome, .(n = uniqueN(uf)), by = mes][n == length(SIH$ufs), sort(mes)]
   if (length(prontos)) {
     arqs <- list.files(SIH$partes, "\\.csv$", full.names = TRUE)
-    dt <- rbindlist(lapply(arqs, ler_csv))
+    dt <- rbindlist(lapply(arqs, function(a) ler_csv(a)[, UF_INTERNACAO := substr(basename(a), 3, 4)]))
     dt[, VALOR := as.numeric(VALOR)]
     out <- completar(dt[COMPETENCIA %chin% prontos], prontos, "IND13_NUM")
+    fora <- dt[UF_INTERNACAO != "PE", .(FORA = sum(VALOR)), by = .(COMPETENCIA, CO_MUNICIPIO)]
+    out[fora, FORA := i.FORA, on = .(COMPETENCIA, CO_MUNICIPIO)]
+    out[is.na(FORA), FORA := 0]
+    out[, OBSERVACAO := sprintf("Inclui moradores de PE internados em %s. Neste município e mês: %.0f de %.0f internações.",
+                                paste(setdiff(SIH$ufs, "PE"), collapse = ", "), FORA, VALOR)]
+    log_msg("Internados fora de PE no último mês: %.0f", out[COMPETENCIA == tail(prontos, 1), sum(FORA)])
+    out[, FORA := NULL]
     gravar_csv(out, SIH$saida)
     log_msg("%s: %d meses (%s a %s), %d linhas", SIH$saida, length(prontos), prontos[1], tail(prontos, 1), nrow(out))
     print(out[, .(ICSAP = sum(VALOR)), by = COMPETENCIA])
