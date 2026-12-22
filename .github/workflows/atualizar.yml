@@ -64,11 +64,11 @@ jobs:
         run: Rscript sih_icsap.R $ARGUMENTOS
 
       - name: Nascimentos e óbitos (SINASC e SIM)
-        if: always()
+        if: ${{ !cancelled() }}
         run: Rscript sim_sinasc.R $ARGUMENTOS
 
       - name: Agravos de notificação (SINAN)
-        if: always()
+        if: ${{ !cancelled() }}
         run: Rscript sinan.R $ARGUMENTOS
 
       - name: Publicar no repositório
