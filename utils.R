@@ -61,14 +61,17 @@ interpretar_listagem <- function(linhas) {
 ler_arquivo <- function(caminho) {
   if (grepl("\\.zip$", caminho, ignore.case = TRUE)) {
     pasta <- tempfile("zip"); on.exit(unlink(pasta, recursive = TRUE))
-    dentro <- unzip(caminho, exdir = pasta)
-    dentro <- dentro[grepl("\\.(dbf|dbc)$", dentro, ignore.case = TRUE)]
-    if (length(dentro) > 1L) {
-      # Alguns zips trazem um arquivo a mais: vale o que tem o mesmo nome do zip.
-      log_msg("%s contém: %s", basename(caminho), paste(basename(dentro), collapse = ", "))
-      base <- function(x) toupper(sub("\\.[^.]*$", "", basename(x)))
-      dentro <- dentro[base(dentro) == base(caminho)]
+    lista <- unzip(caminho, list = TRUE)
+    lista <- lista[grepl("\\.(dbf|dbc)$", lista$Name, ignore.case = TRUE), ]
+    # Alguns zips trazem mais de uma versão do mesmo dado (ex.: POP25.dbf e
+    # POP25_2510.dbf): vale a mais recente.
+    if (nrow(lista) > 1L) {
+      log_msg("%s contém: %s", basename(caminho),
+              paste(sprintf("%s (%s, %.0f bytes)", lista$Name, lista$Date, lista$Length), collapse = "; "))
+      lista <- lista[order(lista$Date, nchar(lista$Name), decreasing = TRUE), ][1L, ]
+      log_msg("Usando %s", lista$Name)
     }
+    dentro <- unzip(caminho, files = lista$Name, exdir = pasta)
     if (length(dentro) != 1L) stop(basename(caminho), ": não achei o arquivo de dados dentro do zip")
     return(ler_arquivo(dentro))
   }
