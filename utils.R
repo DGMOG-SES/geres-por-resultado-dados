@@ -63,7 +63,13 @@ ler_arquivo <- function(caminho) {
     pasta <- tempfile("zip"); on.exit(unlink(pasta, recursive = TRUE))
     dentro <- unzip(caminho, exdir = pasta)
     dentro <- dentro[grepl("\\.(dbf|dbc)$", dentro, ignore.case = TRUE)]
-    if (length(dentro) != 1L) stop(basename(caminho), ": esperava um .dbf no zip, achou ", length(dentro))
+    if (length(dentro) > 1L) {
+      # Alguns zips trazem um arquivo a mais: vale o que tem o mesmo nome do zip.
+      log_msg("%s contém: %s", basename(caminho), paste(basename(dentro), collapse = ", "))
+      base <- function(x) toupper(sub("\\.[^.]*$", "", basename(x)))
+      dentro <- dentro[base(dentro) == base(caminho)]
+    }
+    if (length(dentro) != 1L) stop(basename(caminho), ": não achei o arquivo de dados dentro do zip")
     return(ler_arquivo(dentro))
   }
   if (grepl("\\.dbc$", caminho, ignore.case = TRUE)) {
