@@ -1,3 +1,41 @@
 # GERES por Resultado: dados abertos do DATASUS (Pernambuco)
 
-Repositório em construção. Publica apenas números agregados por município.
+Números mensais por município de PE para os indicadores do projeto GERES por
+Resultado, extraídos dos arquivos públicos do DATASUS pelo GitHub Actions.
+O repositório publica só contagens por município e mês, nunca registros individuais.
+
+## Arquivos para o painel e a aplicação (`dados/`)
+
+| Arquivo | Conteúdo |
+|---|---|
+| `sih_icsap.csv` | Internações por condições sensíveis à APS (indicador 13) |
+| `sinasc_sim.csv` | Nascimentos e óbitos (indicadores 14 e 24; denominadores do 25 e do 34) |
+| `sinan.csv` | Sífilis, hanseníase, tuberculose e violência (indicadores 27, 30, 31 e 32) |
+| `dim_indicador.csv` | Nome, papel (numerador ou denominador) e multiplicador de cada código |
+| `dim_municipio.csv` | Município, GERES e região de saúde |
+
+Formato: separador `;`, UTF-8 com BOM, uma linha por competência, município e
+indicador. `COMPETENCIA` é AAAAMM e `CO_MUNICIPIO` tem 6 dígitos. `VALOR` 0 quer dizer
+que não houve registro no mês. `SITUACAO` informa se o ano é FINAL ou PRELIMINAR.
+`dados/partes` e `dados/controle` são de uso interno da rotina.
+
+O indicador se calcula somando numeradores e denominadores do período e dos
+municípios escolhidos, e só depois dividindo. Não se deve tirar média de percentuais.
+
+## Critérios
+
+- **13:** por mês de processamento da AIH e município de residência, com a lista da
+  Portaria SAS/MS 221/2008. Não conta AIH de longa permanência nem partos. Inclui
+  residentes de PE internados em AL, BA, CE, PB e PI.
+- **14, 24, 25 e 34:** por mês do evento e município de residência.
+- **27:** por mês de notificação e residência, sem os casos descartados.
+- **30 e 31:** casos novos por mês de diagnóstico e residência.
+- **32:** por mês e município de notificação.
+- Os últimos meses do SIM, SINASC e SINAN só entram quando o total do estado chega a
+  metade da média dos 12 meses anteriores. Dados preliminares ainda podem mudar.
+
+## Atualização
+
+Automática, toda segunda-feira de manhã. Só baixa arquivos novos ou republicados. Para rodar
+na hora: aba **Actions**, "Atualizar dados do DATASUS", **Run workflow**. A fonte é o
+FTP do DATASUS; se ele não responder, é usado o [espelho público do FTP](https://rfsaldanha.github.io/data-projects/s3-datasus-ftp-mirror.html).

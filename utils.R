@@ -227,3 +227,15 @@ completar <- function(dt, competencias, indicadores) {
   setorder(out, COMPETENCIA, CO_MUNICIPIO, INDICADOR)
   out[]
 }
+
+# Tira os últimos meses ainda incompletos: enquanto o total do estado no indicador
+# de referência for menor que metade da média dos 12 meses anteriores, o mês sai.
+# Sem isso, o painel mostraria uma queda que é só atraso de notificação.
+cortar_incompletos <- function(out, referencia) {
+  tot <- out[INDICADOR == referencia, .(V = sum(VALOR)), keyby = COMPETENCIA]
+  n <- nrow(tot)
+  while (n > 12L && tot$V[n] < 0.5 * mean(tot$V[(n - 12L):(n - 1L)])) n <- n - 1L
+  if (n < nrow(tot)) log_msg("Meses incompletos não publicados (%s): %s", referencia,
+                             paste(tot$COMPETENCIA[(n + 1L):nrow(tot)], collapse = ", "))
+  out[COMPETENCIA <= tot$COMPETENCIA[n]]
+}

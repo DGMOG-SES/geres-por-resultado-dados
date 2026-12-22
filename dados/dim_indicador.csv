@@ -1,0 +1,16 @@
+﻿INDICADOR;CODIGO;PAPEL;NOME;FONTE;MULTIPLICADOR;ARQUIVO
+IND13_NUM;IND13;Numerador;Internações por condições sensíveis à APS;SIH;100000;sih_icsap.csv
+IND14_NUM;IND14;Numerador;Nascidos vivos de mães com 7 ou mais consultas de pré-natal;SINASC;100;sinasc_sim.csv
+IND14_DEN;IND14;Denominador;Nascidos vivos;SINASC;100;sinasc_sim.csv
+IND24_NUM;IND24;Numerador;Óbitos de menores de 1 ano;SIM;1000;sinasc_sim.csv
+IND24_DEN;IND24;Denominador;Nascidos vivos;SINASC;1000;sinasc_sim.csv
+IND25_DEN;IND25;Denominador;Óbitos maternos;SIM;100;sinasc_sim.csv
+IND34_DEN;IND34;Denominador;Óbitos de menores de 1 ano;SIM;100;sinasc_sim.csv
+IND27_NUM;IND27;Numerador;Casos de sífilis congênita;SINAN;100;sinan.csv
+IND27_DEN;IND27;Denominador;Casos de sífilis em gestante;SINAN;100;sinan.csv
+IND30_NUM;IND30;Numerador;Contatos examinados de casos novos de hanseníase;SINAN;100;sinan.csv
+IND30_DEN;IND30;Denominador;Contatos registrados de casos novos de hanseníase;SINAN;100;sinan.csv
+IND31_NUM;IND31;Numerador;Contatos examinados de casos novos de tuberculose pulmonar com confirmação laboratorial;SINAN;100;sinan.csv
+IND31_DEN;IND31;Denominador;Contatos registrados de casos novos de tuberculose pulmonar com confirmação laboratorial;SINAN;100;sinan.csv
+IND32_NUM;IND32;Numerador;Notificações de violência com raça/cor válida;SINAN;100;sinan.csv
+IND32_DEN;IND32;Denominador;Notificações de violência;SINAN;100;sinan.csv

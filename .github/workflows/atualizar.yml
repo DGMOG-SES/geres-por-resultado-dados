@@ -6,7 +6,7 @@ on:
     # sido republicado no FTP.
     - cron: "17 9 * * 1"
   push:
-    branches: [main, rotina-mensal]
+    branches: [main]
     paths:
       - "*.R"
       - "referencias/**"
@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 340
     env:
       ARGUMENTOS: ${{ github.event.inputs.argumentos }}
-      GERES_FONTE: ${{ github.event.inputs.fonte || 'espelho' }}
+      GERES_FONTE: ${{ github.event.inputs.fonte }}
     steps:
       - uses: actions/checkout@v4
         with:

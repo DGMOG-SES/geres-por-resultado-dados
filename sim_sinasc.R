@@ -8,6 +8,7 @@
 #   IND24_NUM e IND34_DEN  óbitos não fetais de menores de 1 ano
 #   IND25_DEN              óbitos maternos
 #
+# Meses finais ainda incompletos não são publicados (ver cortar_incompletos).
 # Saída: dados/sinasc_sim.csv. Uso: Rscript sim_sinasc.R [--reprocessar-tudo]
 # ------------------------------------------------------------------------------
 
@@ -66,8 +67,9 @@ contar_sim <- function(dt, arquivo) {
 main <- function() {
   ctrl <- ler_controle(VITAIS$controle)
   if ("--reprocessar-tudo" %in% commandArgs(trailingOnly = TRUE)) ctrl <- ctrl[0]
-  partes <- list(); falhas <- character(); situacoes <- list()
+  partes <- list(); falhas <- character()
   for (f in names(VITAIS$fontes)) {
+    da_fonte <- list()
     cfg <- VITAIS$fontes[[f]]
     arqs <- escolher_por_ano(cfg$padrao, cfg$final, cfg$prelim, VITAIS$ano_inicio)
     for (i in seq_len(nrow(arqs))) {
@@ -88,9 +90,12 @@ main <- function() {
       }
       p <- ler_csv(destino)[, VALOR := as.numeric(VALOR)]
       inds <- if (f == "SIM") c("IND24_NUM", "IND25_DEN", "IND34_DEN") else c("IND14_DEN", "IND14_NUM", "IND24_DEN")
-      # Em ano preliminar, publica só até o último mês com registros.
+      # Em ano preliminar, só até o último mês com registros.
       meses <- sprintf("%d%02d", a$ano, seq_len(as.integer(substr(max(p$COMPETENCIA), 5, 6))))
-      partes[[length(partes) + 1L]] <- completar(p, meses, inds)[, SITUACAO := a$situacao]
+      da_fonte[[length(da_fonte) + 1L]] <- completar(p, meses, inds)[, SITUACAO := a$situacao]
+    }
+    if (length(da_fonte)) {
+      partes[[f]] <- cortar_incompletos(rbindlist(da_fonte), if (f == "SIM") "IND24_NUM" else "IND14_DEN")
     }
   }
   out <- rbindlist(partes)
