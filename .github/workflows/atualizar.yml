@@ -86,3 +86,16 @@ jobs:
       - name: Publicar SINAN
         if: always()
         run: bash publicar.sh "SINAN"
+
+      - name: População (estimativa do Ministério da Saúde)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: Rscript populacao.R
+
+      - name: Datas de atualização
+        if: ${{ !cancelled() }}
+        run: Rscript atualizacao.R
+
+      - name: Publicar população e datas
+        if: always()
+        run: bash publicar.sh "população e datas"

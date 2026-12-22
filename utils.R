@@ -59,6 +59,13 @@ interpretar_listagem <- function(linhas) {
 
 
 ler_arquivo <- function(caminho) {
+  if (grepl("\\.zip$", caminho, ignore.case = TRUE)) {
+    pasta <- tempfile("zip"); on.exit(unlink(pasta, recursive = TRUE))
+    dentro <- unzip(caminho, exdir = pasta)
+    dentro <- dentro[grepl("\\.(dbf|dbc)$", dentro, ignore.case = TRUE)]
+    if (length(dentro) != 1L) stop(basename(caminho), ": esperava um .dbf no zip, achou ", length(dentro))
+    return(ler_arquivo(dentro))
+  }
   if (grepl("\\.dbc$", caminho, ignore.case = TRUE)) {
     if (requireNamespace("read.dbc", quietly = TRUE)) {
       df <- read.dbc::read.dbc(caminho, as.is = TRUE)

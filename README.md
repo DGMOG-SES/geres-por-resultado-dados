@@ -13,6 +13,8 @@ O repositório publica só contagens por município e mês, nunca registros indi
 | `sinan.csv` | Sífilis, hanseníase, tuberculose e violência (indicadores 27, 30, 31 e 32) |
 | `dim_indicador.csv` | Nome, papel (numerador ou denominador) e multiplicador de cada código |
 | `dim_municipio.csv` | Município, GERES e região de saúde |
+| `dim_populacao.csv` | População por município e ano (estimativa SVSA/Ministério da Saúde, denominador do 13) |
+| `atualizacao.csv` | Por fonte: última competência, último mês sem aviso de incompleto e data da última verificação |
 
 Formato: separador `;`, UTF-8 com BOM, uma linha por competência, município e
 indicador. `COMPETENCIA` é AAAAMM e `CO_MUNICIPIO` tem 6 dígitos. `VALOR` 0 quer dizer
