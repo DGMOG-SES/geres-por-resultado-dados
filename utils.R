@@ -23,20 +23,15 @@ gravar_atomico <- function(escrever, destino) {
   file.rename(tmp, destino)
 }
 
-com_tentativas <- function(f, descricao) {
-  for (i in seq_len(CFG$tentativas)) {
+com_tentativas <- function(f, descricao, n = CFG$tentativas) {
+  for (i in seq_len(n)) {
     res <- tryCatch(f(), error = function(e) e)
     if (!inherits(res, "error")) return(res)
     log_msg("Falha em %s (tentativa %d/%d): %s",
-            descricao, i, CFG$tentativas, conditionMessage(res))
-    if (i < CFG$tentativas) Sys.sleep(2^i * 5)
+            descricao, i, n, conditionMessage(res))
+    if (i < n) Sys.sleep(2^i * 5)
   }
-  stop("Desisti de ", descricao, " após ", CFG$tentativas, " tentativas")
-}
-
-novo_handle <- function() {
-  new_handle(connecttimeout = 60, low_speed_limit = 1000, low_speed_time = 180,
-             ftp_use_epsv = FALSE)
+  stop("Desisti de ", descricao, " após ", n, " tentativas")
 }
 
 # ---- FTP -----------------------------------------------------------------------
@@ -95,6 +90,7 @@ UF_PE <- "26"
 FTP_BASE     <- "ftp://ftp.datasus.gov.br/dissemin/publicos/"
 ESPELHO_BASE <- "https://datasus-ftp-mirror.nyc3.digitaloceanspaces.com/"
 FONTE <- new.env()
+FONTE$listas <- list()
 
 fonte_atual <- function() {
   if (is.null(FONTE$nome)) {
@@ -130,27 +126,49 @@ listar_espelho <- function(dir) {
   l[nzchar(nome) & !grepl("/", nome)]
 }
 
-# Lista um diretório (ex.: "SIM/CID10/DORES/"). A assinatura (nome e tamanho) muda
-# quando o arquivo é republicado e é igual nas duas fontes.
-listar_dir <- function(dir) {
+# Se o FTP falhar no meio da rotina, passa para o espelho (a menos que
+# GERES_FONTE=ftp) e refaz a operação.
+com_reserva <- function(f, descricao) {
   if (fonte_atual() == "ftp") {
-    res <- com_tentativas(function() curl_fetch_memory(paste0(FTP_BASE, dir), handle = novo_handle()),
-                          paste("listar", dir))
-    lst <- interpretar_listagem(strsplit(rawToChar(res$content), "\r?\n")[[1]])
-  } else {
-    lst <- listar_espelho(dir)
+    res <- tryCatch(com_tentativas(function() f("ftp"), descricao, 2L), error = function(e) e)
+    if (!inherits(res, "error")) return(res)
+    if (Sys.getenv("GERES_FONTE") == "ftp") stop(res)
+    log_msg("Passando para o espelho do FTP")
+    FONTE$nome <- "espelho"
   }
-  if (!nrow(lst)) stop("Listagem vazia em ", dir)
-  lst <- lst[, .(nome, dir = dir, assinatura = sprintf("%s|%.0f", nome, tamanho))]
-  lst[]
+  com_tentativas(function() f("espelho"), descricao)
+}
+
+# Lista um diretório (ex.: "SIM/CID10/DORES/"), uma vez só por execução. A
+# assinatura (nome e tamanho) muda quando o arquivo é republicado e é igual nas
+# duas fontes.
+listar_dir <- function(dir) {
+  if (is.null(FONTE$listas[[dir]])) {
+    lst <- com_reserva(function(fonte) {
+      l <- if (fonte == "ftp") {
+        h <- new_handle(connecttimeout = 30, timeout = 120, ftp_use_epsv = FALSE)
+        res <- curl_fetch_memory(paste0(FTP_BASE, dir), handle = h)
+        interpretar_listagem(strsplit(rawToChar(res$content), "\r?\n")[[1]])
+      } else {
+        listar_espelho(dir)
+      }
+      if (!nrow(l)) stop("listagem vazia")
+      l
+    }, paste("listar", dir))
+    FONTE$listas[[dir]] <- lst[, .(nome, dir = dir, assinatura = sprintf("%s|%.0f", nome, tamanho))]
+  }
+  copy(FONTE$listas[[dir]])
 }
 
 baixar_ler <- function(dir, nome) {
-  base <- if (fonte_atual() == "ftp") FTP_BASE else ESPELHO_BASE
   destino <- file.path(tempdir(), nome)
   on.exit(unlink(destino))
-  com_tentativas(function() curl_download(paste0(base, dir, nome), destino, handle = novo_handle(), quiet = TRUE),
-                 paste("baixar", nome))
+  com_reserva(function(fonte) {
+    h <- new_handle(connecttimeout = 30, timeout = 900, low_speed_limit = 1000, low_speed_time = 90,
+                    ftp_use_epsv = FALSE)
+    curl_download(paste0(if (fonte == "ftp") FTP_BASE else ESPELHO_BASE, dir, nome), destino,
+                  handle = h, quiet = TRUE)
+  }, paste("baixar", nome))
   dt <- ler_arquivo(destino)
   setnames(dt, toupper(names(dt)))
   dt
