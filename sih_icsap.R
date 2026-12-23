@@ -20,7 +20,7 @@ source("utils.R")
 SIH <- list(
   dir      = "SIHSUS/200801_/Dados/",
   ufs      = c("PE", "AL", "BA", "CE", "PB", "PI"),
-  inicio   = "202501",
+  inicio   = "202201",
   minutos  = 200,   # depois disso para; o que faltar fica para a próxima execução
   partes   = file.path(CFG$dir_dados, "partes", "sih"),
   controle = file.path(CFG$dir_dados, "controle", "sih.csv"),

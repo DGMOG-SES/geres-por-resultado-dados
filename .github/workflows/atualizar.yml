@@ -10,6 +10,7 @@ on:
     paths:
       - "*.R"
       - "referencias/**"
+      - "vacinas/**"
       - ".github/workflows/atualizar.yml"
   workflow_dispatch:
     inputs:
@@ -51,6 +52,8 @@ jobs:
             any::data.table
             any::curl
             any::foreign
+            any::jsonlite
+            any::readxl
             any::remotes
 
       - name: Instalar leitor de .dbc
@@ -92,10 +95,20 @@ jobs:
         timeout-minutes: 30
         run: Rscript populacao.R
 
+      - name: Cobertura da Atenção Primária (Ministério da Saúde)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: Rscript cobertura_aps.R
+
+      - name: Cobertura vacinal (arquivos da pasta vacinas)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: Rscript vacinas.R
+
       - name: Datas de atualização
         if: ${{ !cancelled() }}
         run: Rscript atualizacao.R
 
-      - name: Publicar população e datas
+      - name: Publicar população, coberturas e datas
         if: always()
-        run: bash publicar.sh "população e datas"
+        run: bash publicar.sh "população, coberturas e datas"

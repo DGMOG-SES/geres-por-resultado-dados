@@ -1,0 +1,13 @@
+INDICADOR;ORDEM;VACINA;META;COLUNA
+IND26;1;BCG;90;BCG
+IND26;2;Hepatite B;95;Hepatite B (<= 30 dias)
+IND26;3;Poliomielite;95;Poliomielite
+IND26;4;Pneumocócica;95;Pneumocócica Conjugada
+IND26;5;Meningocócica conjugada;95;Meningocócica Conjugada
+IND26;6;Penta;95;Penta (DTP/HepB/Hib)
+IND26;7;Rotavírus;90;Rotavírus
+IND26;8;Febre amarela;95;Febre Amarela
+IND26;9;Tríplice viral;95;Tríplice Viral - 1° Dose
+IND33;1;VSR;80;VSR
+IND33;2;Covid-19;90;COVID
+IND33;3;dTpa;;dTpa Adulto
