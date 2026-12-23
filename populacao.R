@@ -27,7 +27,13 @@ somar_populacao <- function(dt, arquivo) {
 }
 
 main <- function() {
-  ftp <- listar_dir(POP$dir)
+  # O espelho do FTP não tem esta pasta. Se só ele responder, vale o arquivo que já existe.
+  ftp <- tryCatch(listar_dir(POP$dir), error = function(e) {
+    if (!file.exists(POP$saida)) stop(e)
+    log_msg("População não verificada hoje, mantido o arquivo atual: %s", conditionMessage(e))
+    NULL
+  })
+  if (is.null(ftp)) return(invisible())
   log_msg("Arquivos em %s: %s", POP$dir, paste(tail(sort(ftp$nome), 8), collapse = ", "))
   ftp <- ftp[grepl(POP$padrao, nome, ignore.case = TRUE)]
   ftp[, ano := as.integer(sub(POP$padrao, "\\1", nome, ignore.case = TRUE))]
